@@ -1,6 +1,9 @@
 name: Add window screenshot
 
 on:
+  push:
+    paths:
+      - '.github/workflows/upload-window-shot.yml'
   workflow_dispatch:
 
 permissions:
