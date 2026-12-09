@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Settings Gear",
+    "description": "Adds a settings gear beside the sidebar account row: press + inertia spin, opens the app's native settings window, with a native-style dark tooltip (Ctrl+,)."
+  }
+}
