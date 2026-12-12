@@ -1,0 +1,35 @@
+name: sync-client-from-npm
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-client.yml'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Pull client.js from the published package
+        run: |
+          set -e
+          npm pack @manbaout-08/dsh-setting@latest --silent
+          tar -xzf manbaout-08-dsh-setting-*.tgz
+          cp package/client.js client.js
+      - name: Commit when it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client.js
+          if git diff --cached --quiet; then
+            echo "client.js already in sync"
+          else
+            git commit -m "chore: sync client.js from npm"
+            git push
+          fi
