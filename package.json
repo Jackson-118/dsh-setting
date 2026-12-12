@@ -1,6 +1,6 @@
 {
   "name": "@manbaout-08/dsh-setting",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Adds a settings gear beside the DSH sidebar account row: press + inertia spin, opens the app's native settings window (the shell's own Ctrl+,), with a native-style dark tooltip.",
   "type": "module",
   "main": "index.js",
