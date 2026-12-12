@@ -59,6 +59,7 @@ window.__ModuleLoader__.load({
   font: inherit;
   line-height: 0;
   cursor: pointer;
+  pointer-events: auto;
   user-select: none;
   -webkit-app-region: no-drag;
   transform: translateY(-50%);
@@ -200,7 +201,14 @@ button.dsh-account-menu-has-gear[data-signed-out="false"]:not([data-collapsed="t
 
     function visible(node) {
       const rect = node.getBoundingClientRect()
-      return rect.width > 2 && rect.height > 2
+      if (rect.width <= 2 || rect.height <= 2) return false
+      // Parked copies (virtual-desktop mirrors, collapsed panes) keep a real
+      // size while sitting off-screen. Counting one of those as "settings is
+      // already open" turns every later click into a silent no-op, which is
+      // exactly the "gear does nothing" report, so require an on-screen hit.
+      if (rect.right <= 0 || rect.bottom <= 0) return false
+      if (rect.left >= window.innerWidth || rect.top >= window.innerHeight) return false
+      return true
     }
 
     function findByText(pattern, selector) {
@@ -225,7 +233,17 @@ button.dsh-account-menu-has-gear[data-signed-out="false"]:not([data-collapsed="t
     }
 
     function settingsOpener() {
-      for (const seed of document.querySelectorAll('[data-inset]')) {
+      // The launcher's `data-inset` flag is false whenever the sidebar is
+      // narrow or the user is signed out, and false means React writes no
+      // attribute at all. The account trigger itself is then the only seed
+      // left, so probe both instead of relying on the flag alone.
+      const seeds = [...document.querySelectorAll('[data-inset]')]
+      try {
+        for (const entry of footerTargets()) seeds.push(entry.node)
+      } catch (error) {
+        console.warn('[dsh-setting] footer probe failed', error)
+      }
+      for (const seed of seeds) {
         const key = Object.keys(seed).find((name) => name.startsWith('__reactFiber$'))
         if (key === undefined) continue
         let fiber = seed[key]
@@ -239,8 +257,12 @@ button.dsh-account-menu-has-gear[data-signed-out="false"]:not([data-collapsed="t
     }
 
     function menuEntry() {
+      const wanted = '设置'
       for (const node of document.querySelectorAll('button,[role=menuitem],li,div,span')) {
-        if ((node.textContent ?? '').trim() !== '设置') continue
+        // The account menu renders the accelerator inline ("设置Ctrl+,"), so
+        // exact equality misses the row on any shell that shows a shortcut.
+        const text = (node.textContent ?? '').replace(/\s+/g, '')
+        if (!text.startsWith(wanted) || text.length > wanted.length + 8) continue
         if (node.querySelector('button,[role=menuitem],li')) continue
         const rect = node.getBoundingClientRect()
         if (rect.width < 20 || rect.height < 12) continue
@@ -274,6 +296,17 @@ button.dsh-account-menu-has-gear[data-signed-out="false"]:not([data-collapsed="t
       node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX, clientY }))
     }
 
+    // The shell binds this accelerator itself, so it survives any DOM or React
+    // shape we cannot read. It is the one route that stays valid when neither
+    // the fiber lookup nor the avatar gesture lands.
+    function shortcutSettings() {
+      for (const type of ['keydown', 'keyup']) {
+        document.dispatchEvent(new KeyboardEvent(type, {
+          key: ',', code: 'Comma', keyCode: 188, which: 188, ctrlKey: true, bubbles: true, cancelable: true
+        }))
+      }
+    }
+
     let lastSettingsAt = 0
     async function openSettings() {
       if (settingsOpen()) return
@@ -292,6 +325,12 @@ button.dsh-account-menu-has-gear[data-signed-out="false"]:not([data-collapsed="t
         } catch (error) {
           console.warn('[dsh-setting] direct settings open failed', error)
         }
+      }
+
+      shortcutSettings()
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await sleep(100)
+        if (settingsOpen()) return
       }
 
       const targets = footerTargets()
