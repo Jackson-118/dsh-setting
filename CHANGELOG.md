@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1
+
+修「齿轮点了没反应」。
+
+- **设置已经开着却看不见**：`visible()` 原来只量宽高，不看位置。侧栏收窄、窗口最小化、虚拟桌面镜像留下的离屏副本照样算「可见」，`settingsOpen()` 于是恒为真，`openSettings()` 第一行就直接 return，按下去连一个像素的反馈都没有。现在要求元素真的落在视口里（`right/bottom > 0` 且在窗口宽高内）才算打开。
+- **`data-inset` 不在时读不到 fiber**：侧栏窄或未登录时 React 根本不写这个属性，`settingsOpener()` 就返回 null。现在把账号行本身（`footerTargets()` 探到的 trigger）也当作种子节点，两条路都读一遍。
+- **`menuEntry()` 认不出带快捷键的菜单项**：账号菜单把 `Ctrl+,` 直接渲染进文本（`设置Ctrl+,`），原来 `textContent.trim() === '设置'` 必然失配。现在按前缀匹配并限制长度，点击回放这条兜底路径才真的能落地。
+- **新增 `Ctrl+,` 快捷键兜底**：fiber 和点头像两条路都失败时，直接派发 `Ctrl+,`（`keydown` + `keyup`，`code=Comma`）。这是外壳自己绑的加速键，DOM 和 React 结构怎么变都不受影响，排在 toast 之前。
+- 齿轮补 `pointer-events: auto`，防止祖先元素误设 `pointer-events: none` 时按钮变成纯装饰。
+
 ## 1.0.0
 
 从 dsh-menu 1.5.1 拆出左下角设置齿轮，成为独立插件。
